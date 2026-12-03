@@ -1,4 +1,5 @@
 import express from 'express';
+import { downloadReceipt } from './download-receipt';
 import { AppError } from '../core/app-error';
 import { Req } from '../core/middleware';
 import { clientManager } from '../core/services/client-manager';
@@ -24,6 +25,7 @@ indexV1Router.get(
         res,
         next,
     ) => {
+        res.set('X-CodePush-Download-Receipts', '1');
         const { logger, query } = req;
         logger.info('try update_check', {
             query: JSON.stringify(query),
@@ -90,6 +92,7 @@ indexV1Router.get(
     },
 );
 
+indexV1Router.post('/report_status/download', downloadReceipt);
 indexV1Router.post(
     '/report_status/download',
     (

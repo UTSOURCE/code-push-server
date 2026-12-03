@@ -1,6 +1,6 @@
 import { Logger, logger as rootLogger } from 'kv-logger';
 import _ from 'lodash';
-import { Op } from 'sequelize';
+import { Op, UniqueConstraintError } from 'sequelize';
 import { Deployments } from '../../models/deployments';
 import { DeploymentsVersions } from '../../models/deployments_versions';
 import { LogReportDeploy } from '../../models/log_report_deploy';
@@ -12,7 +12,7 @@ import { AppError } from '../app-error';
 import { config } from '../config';
 import { DEPLOYMENT_FAILED, DEPLOYMENT_SUCCEEDED } from '../const';
 import { parseVersion, getBlobDownloadUrl } from '../utils/common';
-import { redisClient } from '../utils/connections';
+import { redisClient, sequelize } from '../utils/connections';
 
 const UPDATE_CHECK = 'UPDATE_CHECK';
 const CHOSEN_MAN = 'CHOSEN_MAN';
@@ -398,6 +398,25 @@ class ClientManager {
                 }
                 return packages;
             });
+    }
+
+    async recordDownloadReceipt(deploymentKey: string, label: string, clientId: string, receipt: string) {
+        const pkg = await this.getPackagesInfo(deploymentKey, label);
+        await sequelize.transaction(async transaction => {
+            try {
+                await sequelize.query(
+                    'INSERT INTO download_receipts (package_id, receipt_id) VALUES (?, UNHEX(?))',
+                    { replacements: [pkg.id, receipt], transaction },
+                );
+            } catch (err) {
+                if (err instanceof UniqueConstraintError) return;
+                throw err;
+            }
+            const metrics = await PackagesMetrics.findOne({ where: { package_id: pkg.id }, transaction });
+            if (!metrics) throw new Error('Download metrics unavailable');
+            await metrics.increment('downloaded', { transaction });
+            await LogReportDownload.create({ package_id: pkg.id, client_unique_id: clientId }, { transaction });
+        });
     }
 
     reportStatusDownload(deploymentKey, label, clientUniqueId, others?, logger?: Logger) {

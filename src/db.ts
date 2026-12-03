@@ -91,7 +91,8 @@ if (command === 'init') {
             console.log('success.');
         })
         .catch((e) => {
-            console.log(e);
+            console.error(e);
+            process.exitCode = 1;
         })
         .finally(() => {
             if (connection) connection.end();
@@ -120,7 +121,7 @@ if (command === 'init') {
     connection
         .query('select `version` from `versions` where `type`=1 limit 1')
         .then((rs) => {
-            versionNo = _.get(rs, '0.version', '0.0.1');
+            versionNo = _.get(rs, '0.0.version', '0.0.1');
             if (versionNo === CURRENT_DB_VERSION) {
                 console.log('Everything up-to-date.');
                 process.exit(0);
@@ -146,6 +147,10 @@ if (command === 'init') {
                     version: '0.5.0',
                     path: path.resolve(__dirname, '../sql/codepush-v0.5.0-patch.sql'),
                 },
+                {
+                    version: '0.5.1',
+                    path: path.resolve(__dirname, '../sql/codepush-v0.5.1-patch.sql'),
+                },
             ];
             return allSqlFile.reduce((prev, sqlFile) => {
                 if (!_.gt(sqlFile.version, versionNo)) {
@@ -153,7 +158,7 @@ if (command === 'init') {
                 }
                 const sql = fs.readFileSync(sqlFile.path, 'utf-8');
                 console.log(`exec sql file:${sqlFile.path}`);
-                return connection.query(sql).then(() => {
+                return prev.then(() => connection.query(sql)).then(() => {
                     console.log(`success exec sql file:${sqlFile.path}`);
                 });
             }, Promise.resolve());
@@ -163,6 +168,7 @@ if (command === 'init') {
         })
         .catch((e) => {
             console.error(e);
+            process.exitCode = 1;
         })
         .finally(() => {
             if (connection) connection.end();

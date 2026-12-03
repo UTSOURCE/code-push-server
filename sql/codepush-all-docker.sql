@@ -175,7 +175,7 @@ CREATE TABLE IF NOT EXISTS `versions` (
 LOCK TABLES `versions` WRITE;
 INSERT INTO `versions` (`id`, `type`, `version`)
 VALUES
-	(1,1,'0.5.0');
+	(1,1,'0.5.1');
 UNLOCK TABLES;
 
 CREATE TABLE IF NOT EXISTS `log_report_deploy` (
@@ -188,6 +188,12 @@ CREATE TABLE IF NOT EXISTS `log_report_deploy` (
   `created_at` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8;
+
+CREATE TABLE IF NOT EXISTS `download_receipts` (
+  `package_id` int unsigned NOT NULL,
+  `receipt_id` binary(16) NOT NULL,
+  PRIMARY KEY (`package_id`, `receipt_id`)
+) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `log_report_download` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,

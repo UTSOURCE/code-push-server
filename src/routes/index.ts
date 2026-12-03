@@ -1,4 +1,5 @@
 import express from 'express';
+import { downloadReceipt } from './download-receipt';
 import { AppError } from '../core/app-error';
 import { i18n } from '../core/i18n';
 import { checkToken, Req } from '../core/middleware';
@@ -32,6 +33,7 @@ indexRouter.get(
         res,
         next,
     ) => {
+        res.set('X-CodePush-Download-Receipts', '1');
         const { logger, query } = req;
         logger.info('updateCheck', {
             query: JSON.stringify(query),
@@ -78,6 +80,7 @@ indexRouter.get(
     },
 );
 
+indexRouter.post('/reportStatus/download', downloadReceipt);
 indexRouter.post(
     '/reportStatus/download',
     (

@@ -209,13 +209,7 @@ describe('api/users/users.test.js', function () {
                 .patch(`/users/password`)
                 .set('Authorization', `Basic 11345`)
                 .send({ oldPassword: password, newPassword: newPassword })
-                .end(function (err, res) {
-                    should.not.exist(err);
-                    var rs = JSON.parse(res.text);
-                    res.status.should.equal(200);
-                    rs.should.containEql({ status: 401 });
-                    done();
-                });
+                .expect(401, 'Auth type not supported.', done);
         });
 
         it('should not change password successful where password invalid', function (done) {
